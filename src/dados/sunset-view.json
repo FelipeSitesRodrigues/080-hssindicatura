@@ -1,26 +1,56 @@
 {
-  "_sobre": "Case Sunset View, a prova principal do briefing final (seções 6 e 7). Fonte: a apresentação comercial da HS (Recursos Site/DOCS DA EMPRESA, slides 10 e 11). O saldo mês a mês e as despesas por categoria foram lidos dos dois gráficos da apresentação (imagens; os valores batem com as grades deles). O briefing pede validação nos balancetes antes de publicar: está nas pendências do site.config.json. Unidades: 112 no briefing final e na proposta do Piazza, 122 na apresentação. Gera o gráfico do saldo (Home e Cases) e o das despesas (Cases).",
+  "_sobre": "Case Sunset View, a prova principal do briefing final (seções 6 e 7). Alteração 02 (2026-10-16): o Danilo avisou que os números do gráfico estavam errados (o caixa já começava em R$ 78 mil e foi a mais de R$ 300 mil). Os números antigos (-R$ 5 mil a R$ 78 mil, +450% no fundo de reserva, -22% nos custos fixos e as despesas por categoria) vinham dos gráficos genéricos dos slides 10 e 11 da apresentação comercial e saíram. Fonte agora: os dois gráficos reais da Proposta Comercial Piazza (Recursos Site/DOCS DA EMPRESA, páginas 8 e 9: 'Evolução de saldo' e 'Redução de despesas', meses de 2024) e o saldo inicial de R$ 78 mil dito pelo Danilo. Os valores de cada mês foram lidos dos rótulos dos gráficos. O briefing pede validação nos balancetes antes de publicar: está nas pendências do site.config.json. Gera o gráfico do saldo (Home e Cases) e o das despesas (Cases).",
   "nome": "Sunset View",
   "unidades": 112,
-  "meses": 12,
+  "periodo": "2024",
   "indicadores": [
-    { "numero": "+450%", "rotulo": "no fundo de reserva", "detalhe": "em 12 meses de gestão" },
-    { "numero": "−22%", "rotulo": "nos custos fixos", "detalhe": "redução média, com contratos renegociados e manutenção preventiva" },
-    { "numero": "R$ 78 mil", "rotulo": "de saldo em caixa", "detalhe": "no 12º mês; no início, −R$ 5 mil" }
+    { "numero": "+294%", "rotulo": "no saldo em caixa", "detalhe": "de R$ 78 mil no início da gestão a R$ 307,6 mil em dezembro de 2024" },
+    { "numero": "−26,5%", "rotulo": "nas despesas mensais", "detalhe": "de R$ 113,7 mil em janeiro a R$ 83,6 mil em dezembro de 2024" },
+    { "numero": "R$ 307,6 mil", "rotulo": "de saldo em caixa", "detalhe": "ao fim de dezembro de 2024" }
   ],
   "saldo": {
-    "titulo": "Evolução do saldo em caixa",
-    "unidade": "R$ mil",
-    "eixo": [-20, 0, 20, 40, 60, 80],
-    "valores": [-5, -2, 1.5, 5, 12, 18, 25, 35, 42, 50, 65, 78]
+    "rotulo": "Case de sucesso · Sunset View",
+    "titulo": "Evolução do saldo",
+    "sub": "Saldo ao fim de cada mês, em R$ mil. Começa em R$ 78 mil, no início da gestão HS.",
+    "badge": { "rotulo": "Crescimento do saldo", "valor": "+294%" },
+    "eixo": [0, 80, 160, 240, 320],
+    "nota": "* Saldo em caixa do Condomínio Sunset View ao fim de cada mês de 2024. Fonte: HS Sindicatura.",
+    "pontos": [
+      { "rotulo": "Início", "nome": "Início da gestão", "valor": 78000, "aprox": true },
+      { "rotulo": "Jan", "nome": "Janeiro de 2024", "valor": 102078.89 },
+      { "rotulo": "Fev", "nome": "Fevereiro de 2024", "valor": 91602.41 },
+      { "rotulo": "Mar", "nome": "Março de 2024", "valor": 96858.8 },
+      { "rotulo": "Abr", "nome": "Abril de 2024", "valor": 92089.5 },
+      { "rotulo": "Mai", "nome": "Maio de 2024", "valor": 114753.83 },
+      { "rotulo": "Jun", "nome": "Junho de 2024", "valor": 135219.97 },
+      { "rotulo": "Jul", "nome": "Julho de 2024", "valor": 156990.41 },
+      { "rotulo": "Ago", "nome": "Agosto de 2024", "valor": 166424.72 },
+      { "rotulo": "Set", "nome": "Setembro de 2024", "valor": 183733.75 },
+      { "rotulo": "Out", "nome": "Outubro de 2024", "valor": 203359.98 },
+      { "rotulo": "Nov", "nome": "Novembro de 2024", "valor": 245546.23 },
+      { "rotulo": "Dez", "nome": "Dezembro de 2024", "valor": 307566.9 }
+    ]
   },
   "despesas": {
-    "titulo": "Despesas por categoria",
-    "itens": [
-      { "nome": "Contratos gerais", "antes": 15000, "depois": 11000 },
-      { "nome": "Energia", "antes": 12000, "depois": 9500 },
-      { "nome": "Segurança", "antes": 25000, "depois": 21000 },
-      { "nome": "Manutenção", "antes": 18000, "depois": 12000 }
+    "rotulo": "Case de sucesso · Sunset View",
+    "titulo": "Despesas mensais",
+    "sub": "Total gasto em cada mês, em R$ mil. Dezembro fechou como o mês de menor despesa do ano.",
+    "badge": { "rotulo": "De janeiro a dezembro", "valor": "−26,5%" },
+    "eixo": [0, 50, 100, 150, 200],
+    "nota": "* Despesas totais do Condomínio Sunset View em cada mês de 2024. Fonte: HS Sindicatura.",
+    "pontos": [
+      { "rotulo": "Jan", "nome": "Janeiro de 2024", "valor": 113737.65 },
+      { "rotulo": "Fev", "nome": "Fevereiro de 2024", "valor": 189006.23 },
+      { "rotulo": "Mar", "nome": "Março de 2024", "valor": 109122.54 },
+      { "rotulo": "Abr", "nome": "Abril de 2024", "valor": 127281.23 },
+      { "rotulo": "Mai", "nome": "Maio de 2024", "valor": 109500.87 },
+      { "rotulo": "Jun", "nome": "Junho de 2024", "valor": 99869.45 },
+      { "rotulo": "Jul", "nome": "Julho de 2024", "valor": 104226.27 },
+      { "rotulo": "Ago", "nome": "Agosto de 2024", "valor": 111469 },
+      { "rotulo": "Set", "nome": "Setembro de 2024", "valor": 105018.77 },
+      { "rotulo": "Out", "nome": "Outubro de 2024", "valor": 108656.23 },
+      { "rotulo": "Nov", "nome": "Novembro de 2024", "valor": 96633 },
+      { "rotulo": "Dez", "nome": "Dezembro de 2024", "valor": 83593.06, "destaque": true }
     ]
   }
 }

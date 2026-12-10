@@ -1,17 +1,18 @@
 /* ---------------------------------------------------------------- case Sunset View: indicadores e gráficos
    Peças do case que se repetem (Home, bloco 5, e página Cases). O build monta tudo a partir
    de src/dados/sunset-view.json: os números grandes (<!-- @indicadores N -->), o gráfico
-   do saldo em caixa (<!-- @grafico-saldo -->) e o das despesas por categoria
+   do saldo em caixa (<!-- @grafico-saldo -->) e o das despesas mensais
    (<!-- @grafico-despesas -->).
-   Os gráficos são folhas brancas, o papel que o conselho recebe, com o filete dourado em
-   cima. São HTML e SVG, não imagem: escalam com a tela, o texto fica nítido e uma tabela
-   escondida leva os valores pro leitor de tela (e pro Google e as IAs).
-   - Saldo: a curva e a área num SVG esticado (preserveAspectRatio none, a linha com
-     vector-effect pra não engrossar); a grade, os pontos e os valores são HTML posicionado
-     em %, pra não distorcer.
-   - Despesas: barras em HTML, o "antes" em cinza e a "gestão HS" em dourado.
-   Entrada: a curva se desenha da esquerda (um retângulo de recorte que cresce em
-   transform), os pontos acendem na passagem dela, as barras crescem (scaleX).           */
+   Os gráficos seguem o desenho que o Felipe mandou de referência (alteração 02): cartão de
+   vidro escuro, barras douradas, selo de crescimento no canto, grade tracejada e uma dica
+   (mês e valor) ao passar o mouse; no celular, ao tocar na coluna (x-case.js). São HTML, não
+   imagem: escalam com a tela, o texto fica nítido e uma tabela escondida leva os valores pro
+   leitor de tela (e pro Google e as IAs).
+   - Cada coluna é um <li> da altura toda do gráfico (a área de passar o mouse); a barra, o
+     valor em cima e a dica ficam posicionados em % dentro dela.
+   - O cartão é um container (container-type): os rótulos de cada barra somem em cartão
+     estreito, e a dica das colunas da direita abre pra esquerda.
+   Entrada: as barras crescem de baixo (scaleY), uma depois da outra, e os valores acendem.   */
 
 /* ---------------------------------------------------------------- indicadores */
 .indicadores { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 0 28px; margin-top: 30px; }
@@ -22,73 +23,125 @@
 .indicador__detalhe { color: var(--cor-texto); font-size: 14px; line-height: 1.5; }
 .secao--escura .indicador__detalhe { color: var(--metal); }
 
-/* ---------------------------------------------------------------- folha dos gráficos */
-.gs, .gd {
+/* ---------------------------------------------------------------- cartão do gráfico */
+.gs {
   position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  container-type: inline-size;
   min-width: 0;
-  padding: 24px clamp(18px, 2.2vw, 30px) 22px;
-  border-top: 3px solid var(--dourado);
-  border-radius: 8px;
-  background: linear-gradient(180deg, #FFFFFF, #F7F9FA);
-  box-shadow: 0 34px 70px -34px rgb(0 0 0 / .9), 0 1px 2px rgb(3 25 38 / .08);
-  color: var(--grafite);
+  padding: 28px clamp(18px, 2.4vw, 32px) 22px;
+  border: 1px solid rgb(255 255 255 / .1);
+  border-radius: 14px;
+  background: linear-gradient(180deg, rgb(255 255 255 / .06), rgb(255 255 255 / .03));
+  box-shadow: 0 34px 70px -34px rgb(0 0 0 / .9);
+  color: var(--branco);
 }
-.secao--clara :is(.gs, .gd) { border: 1px solid #E4E9ED; border-top: 3px solid var(--dourado); box-shadow: 0 30px 60px -36px rgb(3 25 38 / .5); }
-.gs__cab, .gd__cab { display: grid; gap: 4px; padding-bottom: 14px; border-bottom: 1px solid #E8ECEF; }
-.gs__titulo, .gd__titulo { color: var(--petroleo); font: 700 16px/1.3 var(--fonte-titulo); }
-.gs__sub, .gd__sub { color: #5B6670; font-size: 13px; line-height: 1.4; }
+.gs__cab { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 18px 24px; }
+.gs__texto { display: grid; gap: 10px; flex: 1 1 270px; min-width: 0; }
+.gs__rotulo { display: inline-flex; align-items: center; gap: 8px; color: var(--dourado); font: 700 11.5px/1.2 var(--fonte-titulo); letter-spacing: .12em; text-transform: uppercase; }
+.gs__rotulo .i { width: 16px; height: 16px; flex: none; }
+.gs__titulo { color: var(--branco); font: 700 clamp(22px, 1rem + 1vw, 30px)/1.15 var(--fonte-titulo); letter-spacing: -.01em; }
+.gs__sub { max-width: 36em; color: var(--metal); font-size: 14px; line-height: 1.55; }
+.gs__selo { display: grid; gap: 4px; flex: none; padding: 11px 18px 12px; border: 1px solid rgb(255 255 255 / .14); border-radius: 8px; background: rgb(255 255 255 / .05); }
+.gs__selo > span { color: var(--metal); font-size: 12.5px; line-height: 1.3; }
+.gs__selo strong { color: var(--dourado-claro); font: 700 clamp(24px, 1rem + 1vw, 30px)/1 var(--fonte-titulo); letter-spacing: -.01em; white-space: nowrap; }
 
-/* ---------------------------------------------------------------- saldo em caixa (linha) */
-.gs__grafico { margin-top: 26px; padding-left: 30px; }
-.gs__plano { position: relative; height: clamp(200px, 20vw, 290px); }
-.gs__grade li { position: absolute; left: 0; right: 0; top: calc(var(--y) * 1%); border-top: 1px dashed #E1E6EA; }
-.gs__grade li.gs__zero { border-top: 1px solid #AEB9C2; }
-.gs__grade span { position: absolute; right: calc(100% + 8px); top: -.72em; color: #6B7680; font: 500 11.5px/1.4 var(--fonte-texto); font-variant-numeric: tabular-nums; }
-.gs__svg { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; overflow: visible; }
-.gs__linha { fill: none; stroke: var(--petroleo); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.gs__revela { transform-origin: 0 0; }
-.gs__ponto { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--petroleo); box-shadow: 0 0 0 2px #FFFFFF; }
-.gs__ponto--fim { width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; background: var(--dourado); box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 4px rgb(201 148 60 / .45); }
-.gs__valor { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); padding: 5px 9px; border-radius: 5px; color: var(--petroleo); font: 700 13px/1 var(--fonte-titulo); white-space: nowrap; }
-.gs__valor--fim { translate: calc(-100% - 12px) -50%; background: var(--petroleo); color: var(--branco); }
-.gs__valor--ini { translate: 10px 6px; background: #EEF1F4; }
-.gs__meses { position: relative; height: 16px; margin-top: 12px; }
-.gs__meses li { position: absolute; left: calc(var(--x) * 1%); translate: -50% 0; color: #6B7680; font: 500 11.5px/1.4 var(--fonte-texto); font-variant-numeric: tabular-nums; }
+/* ---------------------------------------------------------------- o plano: grade, colunas e meses */
+.gs__painel { margin-top: 34px; padding-left: 58px; }
+.gs__plano { position: relative; height: clamp(190px, 38cqi, 300px); }
+.gs__grade li { position: absolute; left: 0; right: 0; top: calc(var(--y) * 1%); border-top: 1px dashed rgb(255 255 255 / .1); }
+.gs__grade li.gs__zero { border-top: 1px solid rgb(255 255 255 / .2); }
+.gs__grade span { position: absolute; right: calc(100% + 12px); top: -.72em; color: #8C98A2; font: 500 12px/1.4 var(--fonte-texto); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs__colunas { position: absolute; inset: 0; display: flex; }
+.gs__col { position: relative; flex: 1 1 0; min-width: 0; height: 100%; cursor: default; }
+.gs__col::before { content: ''; position: absolute; inset: 0; background: rgb(255 255 255 / .06); opacity: 0; transition: opacity .15s; }
+.gs__barra {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  bottom: 0;
+  height: calc(var(--h) * 1%);
+  border-radius: 4px 4px 0 0;
+  background: linear-gradient(180deg, #D8A851, var(--dourado));
+  transform-origin: 50% 100%;
+  transition: filter .15s;
+}
+.gs__col--ini .gs__barra { opacity: .55; }
+.gs__col--fim .gs__barra { background: linear-gradient(180deg, #F0CD86, #E2B866 40%, var(--dourado)); box-shadow: 0 0 26px rgb(226 184 102 / .32); }
+/* despesas: barras em cinza-azulado, e só o mês mais baixo em dourado */
+.gs--despesas .gs__barra { background: linear-gradient(180deg, #8FA1AE, #6B7D8B); }
+.gs--despesas .gs__col--fim .gs__barra { background: linear-gradient(180deg, #F0CD86, #E2B866 40%, var(--dourado)); }
+.gs__rot { position: absolute; left: 50%; bottom: calc(var(--h) * 1% + 6px); translate: -50% 0; color: rgb(255 255 255 / .74); font: 600 11px/1 var(--fonte-titulo); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gs__col--fim .gs__rot { color: var(--dourado-claro); }
+/* o texto do mês fica num span centrado na coluna: a palavra pode passar da largura da coluna
+   sem empurrar o vizinho (celular) */
+.gs__meses { display: flex; margin-top: 12px; }
+.gs__meses li { position: relative; flex: 1 1 0; min-width: 0; height: 17px; color: #8C98A2; font: 500 12px/17px var(--fonte-texto); }
+.gs__meses span { position: absolute; left: 50%; top: 0; translate: -50% 0; white-space: nowrap; }
 
-/* ---------------------------------------------------------------- despesas por categoria (barras) */
-.gd__legenda { display: flex; flex-wrap: wrap; gap: 6px 20px; margin-top: 16px; color: #56626C; font: 500 13px/1.3 var(--fonte-texto); }
-.gd__legenda li { display: inline-flex; align-items: center; gap: 8px; }
-.gd__legenda li::before { content: ''; width: 14px; height: 10px; border-radius: 2px; }
-.gd__leg-antes::before { background: #D3DAE0; }
-.gd__leg-hs::before { background: var(--dourado); }
-.gd__lista { display: grid; gap: 18px; margin-top: 20px; }
-.gd__nome { margin-bottom: 7px; color: var(--petroleo); font: 600 14px/1.3 var(--fonte-titulo); }
-.gd__barra { display: flex; align-items: center; gap: 10px; min-height: 20px; }
-.gd__barra + .gd__barra { margin-top: 5px; }
-.gd__fill { flex: none; width: calc(var(--v) * (100% - 86px)); height: 14px; border-radius: 0 4px 4px 0; background: #D3DAE0; transform-origin: 0 50%; }
-.gd__barra--hs .gd__fill { background: linear-gradient(90deg, var(--dourado-escuro), var(--dourado) 70%, var(--dourado-claro)); }
-.gd__num { color: #6B7680; font: 500 13px/1 var(--fonte-texto); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.gd__barra--hs .gd__num { color: var(--petroleo); font: 700 13.5px/1 var(--fonte-titulo); }
+/* ---------------------------------------------------------------- a dica (mouse e toque) */
+.gs__dica {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(var(--h) * .5%);
+  left: 82%;
+  display: grid;
+  gap: 4px;
+  min-width: 150px;
+  padding: 10px 14px 11px;
+  border: 1px solid rgb(255 255 255 / .14);
+  border-radius: 8px;
+  background: rgb(6 27 40 / .97);
+  box-shadow: 0 16px 34px -12px rgb(0 0 0 / .8);
+  font-size: 13px;
+  line-height: 1.35;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .15s, visibility .15s;
+}
+.gs__dica b { color: var(--branco); font-weight: 600; font-family: var(--fonte-titulo); }
+.gs__dica span { color: var(--dourado-claro); }
+.gs__dica em { font-style: normal; font-weight: 600; }
+/* as colunas da direita abrem a dica pra esquerda */
+.gs__col:nth-last-child(-n+5) .gs__dica { left: auto; right: 82%; }
+@media (hover: hover) {
+  .gs__col:hover::before { opacity: 1; }
+  .gs__col:hover .gs__barra { filter: brightness(1.12); }
+  .gs__col:hover .gs__dica { opacity: 1; visibility: visible; }
+  .gs__col:hover { z-index: 2; }
+}
+.gs__col.ativa::before { opacity: 1; }
+.gs__col.ativa .gs__barra { filter: brightness(1.12); }
+.gs__col.ativa .gs__dica { opacity: 1; visibility: visible; }
+.gs__col.ativa { z-index: 2; }
+
+.gs__nota { margin-top: auto; padding-top: 20px; color: #8C98A2; font-size: 12px; line-height: 1.5; text-align: center; }
+
+/* ---------------------------------------------------------------- cartão estreito */
+@container (max-width: 30rem) {
+  .gs__col:not(.gs__col--ini):not(.gs__col--fim) .gs__rot { display: none; }
+  .gs__col:nth-last-child(-n+8) .gs__dica { left: auto; right: 82%; }
+}
+@container (max-width: 26rem) {
+  .gs__painel { padding-left: 50px; }
+  .gs__grade span { right: calc(100% + 8px); font-size: 11px; }
+  .gs__meses .gs__mes--so-tela { visibility: hidden; }
+  .gs__dica { min-width: 132px; }
+}
 
 /* ---------------------------------------------------------------- entrada (só transform e opacity) */
-@keyframes gs-revela { from { transform: scaleX(0); } }
-@keyframes gs-ponto { from { opacity: 0; transform: scale(.3); } }
-@keyframes gd-cresce { from { transform: scaleX(0); } }
+@keyframes gs-cresce { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: no-preference) {
-  .js .gs.visivel .gs__revela { animation: gs-revela 1.7s var(--ease-in-out) .35s backwards; }
-  .js .gs.visivel .gs__ponto { animation: gs-ponto .45s var(--ease-out) calc(var(--i, 0) * 138ms + 420ms) backwards; }
-  .js .gs.visivel .gs__valor--ini { animation: aparece .6s ease .7s backwards; }
-  .js .gs.visivel .gs__valor--fim { animation: aparece .6s ease 2s backwards; }
-  .js .gd.visivel .gd__fill { animation: gd-cresce 1.1s var(--ease-out) calc(var(--i, 0) * 120ms + 300ms) backwards; }
-  .js .gd.visivel .gd__barra--hs .gd__fill { animation-delay: calc(var(--i, 0) * 120ms + 520ms); }
-  .js .gd.visivel .gd__num { animation: aparece .5s ease calc(var(--i, 0) * 120ms + 900ms) backwards; }
+  .js .gs.visivel .gs__barra { animation: gs-cresce .95s var(--ease-out) calc(var(--i, 0) * 70ms + 250ms) backwards; }
+  .js .gs.visivel .gs__rot { animation: aparece .5s ease calc(var(--i, 0) * 70ms + 750ms) backwards; }
 }
 
 @media (max-width: 39.99em) {
   .indicadores { gap: 0 20px; }
   .indicador__numero { font-size: min(44px, 12vw); }
-  .gs, .gd { padding: 20px 16px 18px; }
-  .gs__grafico { padding-left: 26px; }
-  .gs__plano { height: 210px; }
-  .gs__meses li:nth-child(even) { visibility: hidden; }
+  .gs { padding: 22px 16px 18px; }
 }

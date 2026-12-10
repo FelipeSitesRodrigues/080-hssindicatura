@@ -42,7 +42,7 @@ h1 span{color:#C9943C}
   <div class="marca"><img src="/assets/img/logo-hs-96.webp" alt=""><b>SINDICATURA</b></div>
   <p class="rot">Gestão condominial · Síndico profissional · Implantação</p>
   <h1>Gestão condominial<br>com método, controle<br><span>e resultado.</span></h1>
-  <p class="pe"><b>Saúde</b><b>Segurança</b><b>Sossego</b></p>
+  <p class="pe"><b>Segurança</b><b>Saúde</b><b>Sossego</b></p>
 </div>
 <div class="faixa"></div>
 </body></html>`

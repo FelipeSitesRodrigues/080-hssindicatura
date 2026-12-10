@@ -1,6 +1,6 @@
 /* ---------------------------------------------------------------- a empresa (A HS, clara)
-   O texto institucional à esquerda (dois parágrafos, briefing final) e a filosofia (saúde,
-   segurança e sossego, com o tipo de cada uma) em cartões brancos à direita, com o ícone no
+   O texto institucional à esquerda (dois parágrafos, briefing final) e a filosofia (segurança,
+   saúde e sossego, nessa ordem, com o tipo de cada uma) em cartões brancos à direita, com o ícone no
    círculo dourado claro. Os 4 princípios que vinham embaixo saíram em 2026-10-01 (menos
    texto, pedido do Danilo).                                                            */
 .quem__grade { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); align-items: center; gap: clamp(40px, 6vw, 96px); }

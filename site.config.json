@@ -18,8 +18,8 @@
     "case": "Olá, conheci a HS Sindicatura pelo site, vi o case do Sunset View e gostaria de conversar sobre a gestão do meu condomínio."
   },
   "pendencias": [
-    "case Sunset View: os números (+450% no fundo de reserva, -22% nos custos fixos, saldo de -R$ 5 mil a R$ 78 mil e as despesas por categoria) saíram da apresentação comercial (slides 10 e 11). O briefing final pede validação nos balancetes antes de publicar. Danilo confirma, e confirma que pode citar o nome do condomínio",
-    "case Sunset View: 112 unidades (briefing final e proposta do Piazza) ou 122 (apresentação)? O site usa 112. Falta também a foto real do condomínio (Recursos Site/CASES/sunset-view.jpg; npm run imagens)",
+    "case Sunset View: os números dos gráficos vêm da Proposta Comercial Piazza (saldo e despesas de cada mês de 2024) e do saldo inicial de R$ 78 mil que o Danilo falou. O +294% é a conta de R$ 78 mil para R$ 307.566,90 e o -26,5% é janeiro contra dezembro das despesas. O briefing final pede validação nos balancetes antes de publicar. Danilo confirma os números, em que mês a gestão HS começou (o R$ 78 mil é de quando?) e que pode citar o nome do condomínio",
+    "case Sunset View: 112 unidades (briefing final e proposta do Piazza) ou 122 (apresentação)? O site usa 112. Bairro: a proposta diz Vila Alexandria e a apresentação diz Vila Mascote (fora do site). Falta também a foto real do condomínio (Recursos Site/CASES/sunset-view.jpg; npm run imagens)",
     "fotos: os 3 cartões de solução e o topo das páginas internas usam banco de imagem livre (Recursos Site/WEB, créditos em creditos.md). O briefing pede foto real da operação (seção 5, ensaio fotográfico). Foto real com o mesmo nome em Recursos Site/PÁGINAS passa na frente",
     "domínio: o site novo vai no hssindicatura.com.br (hoje outro site)? canonical, sitemap e og:image já apontam pra www.hssindicatura.com.br",
     "logo: o nome do logo oficial está escrito SÍNDICATURA, com acento; no site vai só o símbolo (e SINDICATURA digitado no topo)",

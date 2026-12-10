@@ -41,7 +41,9 @@
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 620px) minmax(0, 1fr);
-  grid-template-rows: minmax(24px, 1fr) auto auto auto auto auto minmax(40px, 1fr);
+  /* o texto fica mais perto do menu: do espaço que sobra, só uma fatia vai pra cima (o vão
+     entre o cabeçalho e o rótulo passou de ~170 px pra ~60 px em 1440 x 800) */
+  grid-template-rows: minmax(16px, .3fr) auto auto auto auto auto minmax(40px, 1.7fr);
   grid-template-areas:
     '. figura'
     'rotulo figura'
@@ -91,6 +93,8 @@
   z-index: 1;
   align-self: center;
   justify-self: center;
+  /* sobe junto com o texto, pra os dois seguirem alinhados */
+  translate: 0 -5svh;
   /* o svh segura o hexágono em janela baixa (notebook de 650 de altura), longe do menu */
   width: min(88%, 460px, 56svh);
   aspect-ratio: 862 / 966;
@@ -172,7 +176,7 @@
   .hero__linha { display: inline; }
   .hero__rotulo { font-size: 11.5px; letter-spacing: .12em; column-gap: 8px; }
 
-  .hero__figura { width: min(64vw, 300px); margin-top: 34px; }
+  .hero__figura { width: min(64vw, 300px); margin-top: 34px; translate: none; }
   .hero__traco { display: none; }
 
   .hero__sub { margin-top: 26px; font-size: 18px; }

@@ -77,6 +77,13 @@ html {
   background: var(--petroleo);
   scrollbar-color: #2A4556 var(--petroleo);
 }
+/* Tela larga e zoom-out: o cliente deu zoom e a página ficava espremida no meio. O build
+   troca todo px do CSS por rem (build.mjs, remCss); até 1920 de largura a raiz vale 16 px e
+   nada muda. Acima disso a raiz cresce com a tela (16 px em 1920, 32 px em 3840) e a página
+   inteira escala junto, com as mesmas proporções do desktop. */
+@media (min-width: 120.0625em) {
+  html { font-size: .83333vw; }
+}
 body {
   min-height: 100vh;
   background: var(--petroleo);

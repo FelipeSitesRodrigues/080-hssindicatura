@@ -13,7 +13,8 @@
  *   solucoes.html em /solucoes (cleanUrls no vercel.json).
  * - src/molde.html é o esqueleto comum: head, header, rodapé e WhatsApp flutuante.
  *   <!-- @parcial NOME --> puxa src/partials/NOME.html. Parcial pode puxar parcial e pode
- *   receber parâmetros (<!-- @parcial x-cta titulo="..." -->, lidos lá dentro como {{p.titulo}}).
+ *   receber parâmetros (<!-- @parcial x-cta titulo="..." -->, lidos lá dentro como {{p.titulo}};
+ *   <!-- @se-p nome --> ... <!-- /@se-p --> deixa o trecho só se o parâmetro vier preenchido).
  *   {{pag.campo}} puxa um campo da página; {{inicio}} é o link do logo (na Home, o topo).
  * - CSS: src/css/_*.css (base e fontes), depois o arquivo de cada parcial usado na página
  *   (mesmo nome) e os que o parcial pede com <!-- @usa nome, nome -->, em ordem de nome, e
@@ -28,7 +29,7 @@
  *   schema); <!-- @antes-depois --> os 3 comparadores e as abas; <!-- @jardim --> a faixa de
  *   fotos. Do case Sunset View (sunset-view.json): <!-- @indicadores N --> os N primeiros
  *   números grandes, <!-- @grafico-saldo --> e <!-- @grafico-despesas --> os dois gráficos, e
- *   {{sv.campo}} um valor (unidades, meses).
+ *   {{sv.campo}} um valor (unidades, periodo).
  * - {{wa:chave}} vira o link do WhatsApp com a mensagem mensagens.chave do config (todo link
  *   de WhatsApp abre em outra aba). {{cfg.caminho}} puxa qualquer valor do config; {{ano}}
  *   é o ano atual.
@@ -141,11 +142,20 @@ function juntar(pasta, ext, nomes) {
     .join(ext === '.js' ? '\n;\n' : '\n')
 }
 
+// Todo px do CSS vira rem (16 px = 1rem; url() fica como está). Até 1920 de largura a raiz
+// vale 16 px e nada muda; acima disso o _base.css faz a raiz crescer com a tela e a página
+// inteira escala junto (o cliente dava zoom e o conteúdo ficava espremido no meio).
+const remCss = (css) =>
+  css.replace(/url\([^)]*\)|(?<![\w.])(\d*\.?\d+)px\b/g, (m, n) => {
+    if (n === undefined) return m
+    const r = String(Number((Number(n) / 16).toFixed(4)))
+    return `${r.startsWith('0.') ? r.slice(1) : r}rem`
+  })
+
 // Minificação conservadora: só comentário e espaço redundante. Não mexe em espaço
 // perto de ":" ou ">", que muda o sentido de seletor (".a :is(.b)").
 function minCss(css) {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
+  return remCss(css.replace(/\/\*[\s\S]*?\*\//g, ''))
     .replace(/\s+/g, ' ')
     .replace(/\s*([{};])\s*/g, '$1')
     .replace(/,\s+/g, ',')
@@ -341,105 +351,63 @@ const htmlIndicadores = (n) => `<ul class="indicadores" role="list" data-revela-
   .join('')}
           </ul>`
 
-const mil = (v) => `${v < 0 ? '−' : ''}R$ ${String(Math.abs(v)).replace('.', ',')} mil`
 const num = (v) => Number(v.toFixed(3))
 
-// Curva suave que não passa do ponto (cúbica monótona, Fritsch-Carlson): a linha do saldo
-// não pode inventar um vale ou um pico que os números não têm.
-function curva(p) {
-  const n = p.length
-  const f = (v) => v.toFixed(1)
-  const dx = []
-  const m = []
-  for (let i = 0; i < n - 1; i++) {
-    dx[i] = p[i + 1][0] - p[i][0]
-    m[i] = (p[i + 1][1] - p[i][1]) / dx[i]
-  }
-  const t = [m[0]]
-  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2
-  t[n - 1] = m[n - 2]
-  for (let i = 0; i < n - 1; i++) {
-    if (m[i] === 0) {
-      t[i] = t[i + 1] = 0
-      continue
-    }
-    const a = t[i] / m[i]
-    const b = t[i + 1] / m[i]
-    const s = a * a + b * b
-    if (s > 9) {
-      const k = 3 / Math.sqrt(s)
-      t[i] = k * a * m[i]
-      t[i + 1] = k * b * m[i]
-    }
-  }
-  let d = `M${f(p[0][0])} ${f(p[0][1])}`
-  for (let i = 0; i < n - 1; i++) {
-    const h = dx[i] / 3
-    d += ` C${f(p[i][0] + h)} ${f(p[i][1] + t[i] * h)} ${f(p[i + 1][0] - h)} ${f(p[i + 1][1] - t[i + 1] * h)} ${f(p[i + 1][0])} ${f(p[i + 1][1])}`
-  }
-  return d
-}
-
-// Saldo em caixa mês a mês: a curva e a área num SVG de 1000 x 400 esticado no quadro; a
-// grade, os pontos e os rótulos em HTML, posicionados em % (não distorcem). O desenho é
+// Gráficos de barras do case (saldo em caixa e despesas mensais), no desenho que o Felipe
+// mandou de referência: cartão de vidro escuro, barras douradas, selo de crescimento no topo
+// e uma dica (mês e valor) ao passar o mouse ou tocar na coluna. As barras, a grade e a dica
+// são HTML posicionado em % (escalam com a tela e o texto fica nítido). O desenho é
 // aria-hidden: quem lê é o resumo e a tabela escondidos (a tabela dentro de um div: tabela
 // ignora width 1px e estourava a página no celular).
-function htmlGraficoSaldo() {
-  const { titulo, unidade, eixo, valores } = sv.saldo
-  const topo = eixo[eixo.length - 1]
-  const faixa = topo - eixo[0]
-  const n = valores.length
-  const ult = n - 1
-  const xp = (i) => (i / ult) * 100
-  const yp = (v) => ((topo - v) / faixa) * 100
-  const d = curva(valores.map((v, i) => [xp(i) * 10, yp(v) * 4]))
-  const pontos = valores.map((v, i) => `<span class="gs__ponto${i === ult ? ' gs__ponto--fim' : ''}" style="--x:${num(xp(i))};--y:${num(yp(v))};--i:${i}"></span>`).join('')
-  const resumo = `O saldo em caixa do ${sv.nome} sai de ${mil(valores[0])} no 1º mês de gestão HS e chega a ${mil(valores[ult])} no ${n}º mês, subindo todos os meses.`
-  return `<figure class="gs" data-revela style="--i:1">
-          <figcaption class="gs__cab"><span class="gs__titulo">${esc(titulo)}</span><span class="gs__sub">${esc(sv.nome)} · ${esc(unidade)} · meses de gestão HS</span></figcaption>
-          <div class="gs__grafico" aria-hidden="true">
-            <div class="gs__plano">
-              <ul class="gs__grade" role="list">${eixo.map((v) => `<li${v === 0 ? ' class="gs__zero"' : ''} style="--y:${num(yp(v))}"><span>${v < 0 ? '−' + Math.abs(v) : v}</span></li>`).join('')}</ul>
-              <svg class="gs__svg" viewBox="0 0 1000 400" preserveAspectRatio="none" focusable="false">
-                <defs>
-                  <linearGradient id="gs-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C9943C" stop-opacity=".36"/><stop offset="1" stop-color="#C9943C" stop-opacity="0"/></linearGradient>
-                  <clipPath id="gs-recorte"><rect class="gs__revela" width="1000" height="400"/></clipPath>
-                </defs>
-                <g clip-path="url(#gs-recorte)">
-                  <path d="${d} L1000 400 L0 400 Z" fill="url(#gs-area)"/>
-                  <path class="gs__linha" d="${d}" vector-effect="non-scaling-stroke"/>
-                </g>
-              </svg>
-              ${pontos}
-              <span class="gs__valor gs__valor--ini" style="--x:0;--y:${num(yp(valores[0]))}">${mil(valores[0])}</span>
-              <span class="gs__valor gs__valor--fim" style="--x:100;--y:${num(yp(valores[ult]))}">${mil(valores[ult])}</span>
-            </div>
-            <ol class="gs__meses" role="list">${valores.map((_, i) => `<li style="--x:${num(xp(i))}">${i + 1}</li>`).join('')}</ol>
-          </div>
-          <p class="sr-only">${esc(resumo)}</p>
-          <div class="sr-only"><table><caption>${esc(titulo)} do ${esc(sv.nome)}, mês a mês</caption><thead><tr><th scope="col">Mês de gestão</th><th scope="col">Saldo</th></tr></thead><tbody>${valores.map((v, i) => `<tr><td>${i + 1}º</td><td>${mil(v)}</td></tr>`).join('')}</tbody></table></div>
-        </figure>`
-}
+const reais = (v) => `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+const milReais = (v) => `R$ ${(v / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mil`
+const compacto = (p) => (p.valor / 1000).toLocaleString('pt-BR', p.aprox ? { maximumFractionDigits: 0 } : { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const exato = (p) => (p.aprox ? milReais(p.valor) : reais(p.valor))
 
-// Despesas por categoria, antes e com a gestão HS: barras em HTML, todas na mesma escala
-function htmlGraficoDespesas() {
-  const { titulo, itens } = sv.despesas
-  const maior = Math.max(...itens.flatMap((x) => [x.antes, x.depois]))
-  const reais = (v) => mil(v / 1000)
-  const barra = (classe, v) => `<div class="gd__barra gd__barra--${classe}"><span class="gd__fill" style="--v:${num(v / maior)}"></span><span class="gd__num">${reais(v)}</span></div>`
-  return `<figure class="gd" data-revela style="--i:1">
-          <figcaption class="gd__cab"><span class="gd__titulo">${esc(titulo)}</span><span class="gd__sub">${esc(sv.nome)} · antes e com a gestão HS</span></figcaption>
-          <ul class="gd__legenda" role="list" aria-hidden="true"><li class="gd__leg-antes">Antes</li><li class="gd__leg-hs">Gestão HS</li></ul>
-          <div class="gd__lista" aria-hidden="true">${itens
-            .map(
-              (x, k) => `
-            <div class="gd__item" style="--i:${k}"><p class="gd__nome">${esc(x.nome)}</p>${barra('antes', x.antes)}${barra('hs', x.depois)}</div>`,
-            )
-            .join('')}
+function htmlGraficoBarras(g, tipo) {
+  const { eixo, pontos } = g
+  const topo = eixo[eixo.length - 1] * 1000 // o eixo vem em R$ mil, os valores em R$
+  const n = pontos.length
+  const ult = n - 1
+  const y = (v) => num(100 - ((v * 1000) / topo) * 100)
+  const colunas = pontos
+    .map((p, i) => {
+      const classe = ['gs__col', i === 0 && p.aprox ? 'gs__col--ini' : '', i === ult || p.destaque ? 'gs__col--fim' : ''].filter(Boolean).join(' ')
+      const dica = `<span class="gs__dica"><b>${esc(p.nome)}</b><span>${tipo === 'saldo' ? 'Saldo' : 'Despesas'}: <em>${exato(p)}</em></span></span>`
+      return `<li class="${classe}" style="--h:${num((p.valor / topo) * 100)};--i:${i}"><span class="gs__barra"></span><span class="gs__rot">${compacto(p)}</span>${dica}</li>`
+    })
+    .join('')
+  // no celular os rótulos de mês saem de dois em dois, e o último sempre fica
+  const meses = pontos.map((p, i) => `<li${(ult - i) % 2 ? ' class="gs__mes--so-tela"' : ''}><span>${esc(p.rotulo)}</span></li>`).join('')
+  const grade = eixo.map((v) => `<li${v === 0 ? ' class="gs__zero"' : ''} style="--y:${y(v)}"><span>R$ ${v}k</span></li>`).join('')
+  const resumo =
+    tipo === 'saldo'
+      ? `O saldo em caixa do ${sv.nome} começa em ${milReais(pontos[0].valor)} no início da gestão HS e chega a ${reais(pontos[ult].valor)} em dezembro de ${sv.periodo}.`
+      : `As despesas mensais do ${sv.nome} vão de ${reais(pontos[0].valor)} em janeiro a ${reais(pontos[ult].valor)} em dezembro de ${sv.periodo}, o menor valor do ano.`
+  const linhas = pontos.map((p) => `<tr><th scope="row">${esc(p.nome)}</th><td>${exato(p)}</td></tr>`).join('')
+  return `<figure class="gs gs--${tipo}" data-revela style="--i:1">
+          <figcaption class="gs__cab">
+            <span class="gs__texto">
+              <span class="gs__rotulo"><i data-i="${tipo === 'saldo' ? 'trend-up' : 'trend-down'}" data-w="regular"></i>${esc(g.rotulo)}</span>
+              <span class="gs__titulo">${esc(g.titulo)}</span>
+              <span class="gs__sub">${esc(g.sub)}</span>
+            </span>
+            <span class="gs__selo"><span>${esc(g.badge.rotulo)}</span><strong>${esc(g.badge.valor)}</strong></span>
+          </figcaption>
+          <div class="gs__painel" aria-hidden="true">
+            <div class="gs__plano">
+              <ul class="gs__grade" role="list">${grade}</ul>
+              <ol class="gs__colunas" role="list" style="--n:${n}">${colunas}</ol>
+            </div>
+            <ol class="gs__meses" role="list" style="--n:${n}">${meses}</ol>
           </div>
-          <div class="sr-only"><table><caption>${esc(titulo)} do ${esc(sv.nome)}, antes e com a gestão HS</caption><thead><tr><th scope="col">Categoria</th><th scope="col">Antes</th><th scope="col">Com a gestão HS</th></tr></thead><tbody>${itens.map((x) => `<tr><th scope="row">${esc(x.nome)}</th><td>${reais(x.antes)}</td><td>${reais(x.depois)}</td></tr>`).join('')}</tbody></table></div>
+          <p class="gs__nota">${esc(g.nota)}</p>
+          <p class="sr-only">${esc(resumo)}</p>
+          <div class="sr-only"><table><caption>${esc(g.titulo)} do ${esc(sv.nome)}, mês a mês</caption><thead><tr><th scope="col">Mês</th><th scope="col">${tipo === 'saldo' ? 'Saldo em caixa' : 'Despesas'}</th></tr></thead><tbody>${linhas}</tbody></table></div>
         </figure>`
 }
+const htmlGraficoSaldo = () => htmlGraficoBarras(sv.saldo, 'saldo')
+const htmlGraficoDespesas = () => htmlGraficoBarras(sv.despesas, 'despesas')
 
 // ---------------------------------------------------------------- antes e depois (src/dados/antes-depois.json)
 // Três comparadores de arrastar (base do 069). No computador, lado a lado; no celular e no
@@ -601,7 +569,9 @@ function montar(pag, preview = null) {
     html = html.replace(/<!--\s*@parcial\s+([\w-]+)((?:\s+[\w-]+="[^"]*")*)\s*-->/g, (_, nome, params) => {
       nomes.add(nome)
       const ps = Object.fromEntries([...params.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]))
-      return lerParcial(nome).replace(/\{\{p\.([\w-]+)\}\}/g, (_, k) => {
+      // <!-- @se-p parametro --> ... <!-- /@se-p -->: o trecho só fica se o parâmetro vier preenchido
+      const corpo = lerParcial(nome).replace(/<!--\s*@se-p\s+([\w-]+)\s*-->([\s\S]*?)<!--\s*\/@se-p\s*-->/g, (_, k, dentro) => (ps[k] ? dentro : ''))
+      return corpo.replace(/\{\{p\.([\w-]+)\}\}/g, (_, k) => {
         if (!(k in ps)) avisos.push(`[${pag.id}] parcial ${nome} sem o parâmetro ${k}`)
         return ps[k] ?? ''
       })
@@ -630,7 +600,7 @@ function montar(pag, preview = null) {
     })
   // <!-- @se-img nome --> ... <!-- /@se-img -->: só fica se a imagem existir (foto opcional)
   html = html.replace(/<!--\s*@se-img\s+([\w-]+)\s*-->([\s\S]*?)<!--\s*\/@se-img\s*-->/g, (_, nome, dentro) => (versoes(nome, 'webp').length ? dentro : ''))
-  // valores do case Sunset View ({{sv.unidades}}, {{sv.meses}})
+  // valores do case Sunset View ({{sv.unidades}}, {{sv.periodo}})
   html = html.replace(/\{\{sv\.([\w-]+)\}\}/g, (_, k) => {
     if (sv[k] === undefined) avisos.push(`[${pag.id}] sunset-view.json sem o campo ${k}`)
     return esc(sv[k] ?? '')

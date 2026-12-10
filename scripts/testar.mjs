@@ -8,8 +8,11 @@
  *   nas outras, a cortina da foto do topo some e a foto certa pra tela carrega.
  * - Revelação no scroll em todas as páginas: rola na roda do mouse, como gente de verdade, e
  *   todo [data-revela] e [data-revela-lista] precisa ganhar .visivel (bug do 067). Os
- *   gráficos do Sunset View (Home e Cases) terminam desenhados: a curva inteira, os 12
- *   pontos acesos e as 8 barras cheias.
+ *   gráficos do Sunset View (Home e Cases) terminam desenhados: as 13 barras do saldo (com
+ *   a altura na proporção dos valores) e as 12 das despesas cheias; a dica abre no mouse e
+ *   no toque. Tela larga: de 2560 a 5120 a página escala (o conteúdo segue em 62,5% da tela).
+ *   Hero: o vão entre o cabeçalho e o rótulo. Alteração 02: sem "Falar com o Danilo", e
+ *   segurança, saúde e sossego nessa ordem.
  * - Topo: fica opaco depois de rolar; o WhatsApp flutuante aparece no meio da página e some
  *   no fim (convite final de cada página, rodapé).
  * - Menu do celular: abre, marca aria-expanded, põe o foco dentro, deixa o resto inerte,
@@ -85,7 +88,7 @@ try {
 
   console.log('\nLarguras (estouro horizontal e texto que passa da caixa)')
   for (const pag of PAGINAS) {
-    const larguras = pag.rota === '/' ? [320, 360, 375, 390, 412, 430, 480, 768, 1024, 1280, 1366, 1440, 1536, 1600, 1920] : [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920]
+    const larguras = pag.rota === '/' ? [320, 360, 375, 390, 412, 430, 480, 768, 1024, 1280, 1366, 1440, 1536, 1600, 1920, 2560, 3840, 5120] : [320, 360, 390, 430, 768, 1024, 1280, 1440, 1920, 2560, 3840]
     for (const w of larguras) {
       await page.setViewport(tela(w))
       await abrir(pag.rota)
@@ -180,15 +183,35 @@ try {
         // confere os gráficos com eles na tela
         await irPara(pag.rota === '/' ? 'resultado' : 'indicadores')
         await espera(2800)
-        const g = await page.evaluate(() => {
-          const m = (el) => new DOMMatrix(getComputedStyle(el).transform === 'none' ? '' : getComputedStyle(el).transform)
-          const recorte = document.querySelector('.gs__revela')
-          const pontos = [...document.querySelectorAll('.gs__ponto')]
-          const barras = [...document.querySelectorAll('.gd__fill')]
-          return { visivel: document.querySelector('.gs').classList.contains('visivel'), curva: m(recorte).a, pontos: pontos.length, acesos: pontos.filter((p) => Number(getComputedStyle(p).opacity) === 1).length, barras: barras.length, cheias: barras.filter((b) => Math.abs(m(b).a - 1) < 0.01).length }
-        })
-        ok(g.visivel && Math.abs(g.curva - 1) < 0.01 && g.pontos === 12 && g.acesos === 12, `${pag.id} ${w}px: o gráfico do saldo termina desenhado, com os 12 pontos acesos (curva ${g.curva}, ${g.acesos}/${g.pontos})`)
-        if (pag.rota === '/cases') ok(g.barras === 8 && g.cheias === 8, `cases ${w}px: as 8 barras das despesas terminam cheias (${g.cheias}/${g.barras})`)
+        // cada gráfico por vez na tela (a animação só roda com a seção à vista)
+        const gs = []
+        for (const i of [0, 1]) {
+          const existe = await page.evaluate((n) => {
+            const f = document.querySelectorAll('.gs')[n]
+            if (!f) return false
+            f.scrollIntoView({ block: 'center', behavior: 'instant' })
+            return true
+          }, i)
+          if (!existe) break
+          await espera(2600)
+          gs.push(
+            await page.evaluate((n) => {
+              const m = (el) => new DOMMatrix(getComputedStyle(el).transform === 'none' ? '' : getComputedStyle(el).transform)
+              const f = document.querySelectorAll('.gs')[n]
+              const barras = [...f.querySelectorAll('.gs__barra')]
+              return { tipo: f.classList.contains('gs--saldo') ? 'saldo' : 'despesas', visivel: f.classList.contains('visivel'), barras: barras.length, cheias: barras.filter((b) => Math.abs(m(b).d - 1) < 0.01).length, alt: barras.map((b) => b.getBoundingClientRect().height) }
+            }, i),
+          )
+        }
+        const saldo = gs.find((x) => x.tipo === 'saldo')
+        ok(saldo && saldo.visivel && saldo.barras === 13 && saldo.cheias === 13, `${pag.id} ${w}px: o gráfico do saldo termina desenhado, com as 13 barras cheias (${saldo?.cheias}/${saldo?.barras})`)
+        // a escala tem de bater com os números: dezembro (R$ 307.566,90) é 3,94x o início (R$ 78 mil)
+        if (saldo) ok(Math.abs(saldo.alt[12] / saldo.alt[0] - 307566.9 / 78000) < 0.12 && saldo.alt[12] === Math.max(...saldo.alt), `${pag.id} ${w}px: a altura das barras segue os valores (dez/início ${(saldo.alt[12] / saldo.alt[0]).toFixed(2)}, esperado 3,94)`)
+        if (pag.rota === '/cases') {
+          const desp = gs.find((x) => x.tipo === 'despesas')
+          ok(desp && desp.barras === 12 && desp.cheias === 12, `cases ${w}px: as 12 barras das despesas terminam cheias (${desp?.cheias}/${desp?.barras})`)
+          if (desp) ok(desp.alt[1] === Math.max(...desp.alt) && desp.alt[11] === Math.min(...desp.alt), `cases ${w}px: fevereiro é a maior despesa e dezembro a menor`)
+        }
       }
     }
   }
@@ -483,6 +506,76 @@ try {
   for (const h of [...internos].filter((x) => !x.startsWith('/assets/'))) {
     const r = await fetch(BASE + h)
     ok(r.status === 200, `${h} responde ${r.status}`)
+  }
+
+  console.log('\nGráfico do case: dica no mouse e no toque')
+  const centralizar = () =>
+    page.evaluate(() => {
+      document.documentElement.classList.add('cv-pronto')
+      document.documentElement.style.scrollBehavior = 'auto'
+      document.querySelector('.gs--saldo').scrollIntoView({ block: 'center', behavior: 'instant' })
+    })
+  await page.setViewport(tela(1440))
+  await abrir('/cases')
+  await centralizar()
+  await espera(2600)
+  const caixaDesk = await (await page.$$('.gs--saldo .gs__col'))[7].boundingBox()
+  await page.mouse.move(caixaDesk.x + caixaDesk.width / 2, caixaDesk.y + caixaDesk.height * 0.85)
+  await espera(400)
+  const dicaDesk = await page.evaluate(() => {
+    const d = document.querySelectorAll('.gs--saldo .gs__col')[7].querySelector('.gs__dica')
+    const cs = getComputedStyle(d)
+    const q = d.getBoundingClientRect()
+    return { ver: cs.visibility === 'visible' && Number(cs.opacity) > 0.9, texto: d.textContent, dentro: q.left >= 0 && q.right <= innerWidth }
+  })
+  ok(dicaDesk.ver && /Julho de 2024/.test(dicaDesk.texto) && /R\$ 156\.990,41/.test(dicaDesk.texto) && dicaDesk.dentro, `mouse na coluna de julho mostra a dica com o saldo exato (${dicaDesk.texto})`)
+  await page.setViewport(tela(390))
+  await abrir('/cases')
+  await centralizar()
+  await espera(2600)
+  const caixaTel = await (await page.$$('.gs--saldo .gs__col'))[12].boundingBox()
+  await page.touchscreen.tap(caixaTel.x + caixaTel.width / 2, caixaTel.y + caixaTel.height * 0.8)
+  await espera(400)
+  const dicaTel = await page.evaluate(() => {
+    const c = document.querySelectorAll('.gs--saldo .gs__col')[12]
+    const d = c.querySelector('.gs__dica')
+    const cs = getComputedStyle(d)
+    const q = d.getBoundingClientRect()
+    return { ativa: c.classList.contains('ativa'), ver: cs.visibility === 'visible' && Number(cs.opacity) > 0.9, texto: d.textContent, dentro: q.left >= 0 && q.right <= innerWidth }
+  })
+  ok(dicaTel.ativa && dicaTel.ver && /Dezembro de 2024/.test(dicaTel.texto) && /307\.566,90/.test(dicaTel.texto) && dicaTel.dentro, `toque na coluna de dezembro abre a dica dentro da tela (${dicaTel.texto})`)
+  await page.touchscreen.tap(8, 8)
+  await espera(300)
+  ok(await page.evaluate(() => !document.querySelector('.gs__col.ativa')), 'toque fora do gráfico fecha a dica')
+
+  console.log('\nTela larga e zoom-out (a página escala, não fica espremida no meio)')
+  for (const w of [1920, 2560, 3840, 5120]) {
+    await page.setViewport({ width: w, height: 1000 })
+    await abrir('/')
+    const r = await page.evaluate(() => ({ W: document.documentElement.clientWidth, cont: document.querySelector('.hero__grade').getBoundingClientRect().width, raiz: parseFloat(getComputedStyle(document.documentElement).fontSize) }))
+    const esperado = (1200 / 1920) * r.W
+    ok(Math.abs(r.cont - esperado) / esperado < 0.03, `${w}px: o conteúdo ocupa ${Math.round((r.cont / r.W) * 100)}% da tela (esperado 62,5%) e a raiz vale ${r.raiz.toFixed(1)}px`)
+  }
+
+  console.log('\nHero: o texto sobe pra perto do cabeçalho')
+  for (const [w, h] of [[1280, 650], [1366, 768], [1440, 800], [1536, 730], [1920, 1080]]) {
+    await page.setViewport({ width: w, height: h })
+    await abrir('/')
+    const r = await page.evaluate(() => {
+      const base = document.getElementById('topo').getBoundingClientRect().bottom
+      return { vao: Math.round(document.querySelector('.hero__rotulo').getBoundingClientRect().top - base), hex: Math.round(document.querySelector('.hero__figura').getBoundingClientRect().top - base) }
+    })
+    ok(r.vao >= 12 && r.vao <= 100 && r.hex >= 0, `${w}x${h}: vão de ${r.vao}px entre o cabeçalho e o rótulo (hexágono a ${r.hex}px do cabeçalho)`)
+  }
+
+  console.log('\nTextos pedidos na alteração 02')
+  for (const pag of PAGINAS) {
+    await page.setViewport(tela(1440))
+    await abrir(pag.rota)
+    const t = await page.evaluate(() => ({ texto: document.body.innerText, filo: [...document.querySelectorAll('.filo__nome, .pilar-quem__nome')].map((e) => e.textContent.trim().replace('.', '')) }))
+    ok(!/Falar com o Danilo/i.test(t.texto), `${pag.id}: sem o botão "Falar com o Danilo"`)
+    ok(!/sa[úu]de, seguran[çc]a/i.test(t.texto) && !/450%|22%|fundo de reserva/i.test(t.texto), `${pag.id}: sem "saúde, segurança" na ordem antiga e sem os números antigos do case`)
+    if (t.filo.length) ok(t.filo.join(',') === 'Segurança,Saúde,Sossego', `${pag.id}: filosofia na ordem segurança, saúde e sossego (${t.filo.join(', ')})`)
   }
 
   console.log('\nConsole')

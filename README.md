@@ -28,7 +28,7 @@ npm run serve        # http://localhost:3080 (ou dois cliques em ABRIR-SITE.bat)
 | `npm run build` | monta `dist/` a partir de `src/` e avisa o que está pendente |
 | `npm run publicar` | o mesmo, do zero, apagando os previews (antes de subir) |
 | `npm run serve` | servidor local na porta 3080, com gzip como a Vercel |
-| `npm run testar` | as cinco páginas: larguras de 320 a 1920, abertura, animações no scroll, os gráficos do case terminando desenhados, menu, âncoras (índice, "Ver os números" e # vindo de outra página), antes e depois (mouse, dedo, teclado e abas), carrossel do jardim (anda, pausa, reduzir movimento), dúvidas, o formulário, todo WhatsApp, links entre páginas, imagens e console |
+| `npm run testar` | as cinco páginas: larguras de 320 a 5120, abertura, animações no scroll, os gráficos do case terminando desenhados, menu, âncoras (índice, "Ver os números" e # vindo de outra página), antes e depois (mouse, dedo, teclado e abas), carrossel do jardim (anda, pausa, reduzir movimento), dúvidas, o formulário, todo WhatsApp, links entre páginas, imagens e console |
 | `npm run lighthouse` | Lighthouse de celular e de computador da Home; `node scripts/lighthouse.mjs ambos todas` mede as cinco páginas (`METODO=devtools` pra limitação real) |
 | `npm run imagens` | gera as imagens (AVIF e WebP) a partir da pasta de recursos do cliente |
 | `npm run fontes` | baixa e recorta as fontes (Montserrat e Inter) |
@@ -54,8 +54,8 @@ npm run serve        # http://localhost:3080 (ou dois cliques em ABRIR-SITE.bat)
 - `99-desempenho.css` guarda as alturas reservadas das seções.
 - `src/dados/solucoes.json` gera os 3 cartões da Home, os 3 blocos da página Soluções (foto,
   o que é, o que resolve, como funciona, entregáveis, com o WhatsApp do próprio serviço), o
-  índice e a lista do rodapé; `sunset-view.json` os indicadores e os dois gráficos do case
-  (Home e Cases); `faq.json` o acordeão e o FAQPage da página Soluções; `antes-depois.json`
+  índice e a lista do rodapé; `sunset-view.json` os indicadores e os dois gráficos de barras do
+  case (Home e Cases); `faq.json` o acordeão e o FAQPage da página Soluções; `antes-depois.json`
   os 3 pares do comparador e `jardim.json` as fotos do carrossel.
 - `site.config.json` guarda contato, domínio e as mensagens de WhatsApp (a principal é a do
   briefing: "Olá, conheci a HS Sindicatura pelo site e gostaria de conversar sobre a gestão do
@@ -94,13 +94,31 @@ npm run serve        # http://localhost:3080 (ou dois cliques em ABRIR-SITE.bat)
 - **Soluções na Home sem WhatsApp por cartão:** o briefing pede uma frase por cartão e um CTA
   só ("Conheça nossas soluções"). O WhatsApp de cada serviço (regra da casa) fica nos blocos
   da página Soluções.
-- **Case Sunset View:** números da apresentação comercial da HS (slides 10 e 11). O saldo mês a
-  mês e as despesas por categoria foram lidos dos gráficos (imagens) da apresentação. O briefing
-  pede validação nos balancetes antes de publicar: está nas pendências.
-- **Gráficos em HTML e SVG**, não imagem: a curva do saldo é uma cúbica monótona (não inventa
-  vale nem pico); grade, pontos e rótulos são HTML em %, pra não distorcer. Uma tabela
-  escondida (dentro de um `div.sr-only`: tabela ignora `width: 1px` e estourava a página no
-  celular) leva os valores pro leitor de tela e pro Google.
+- **Case Sunset View (alteração 02, 2026-10-16):** o Danilo avisou que os números estavam
+  errados. Os antigos (de -R$ 5 mil a R$ 78 mil, +450% no fundo de reserva, -22% nos custos
+  fixos, despesas por categoria) vinham dos gráficos genéricos dos slides 10 e 11 da
+  apresentação e saíram. Hoje: saldo inicial de R$ 78 mil (o que o Danilo falou) e o saldo de
+  cada mês de 2024, de R$ 102.078,89 em janeiro a R$ 307.566,90 em dezembro, e as despesas
+  mensais de 2024 (R$ 113.737,65 em janeiro, R$ 83.593,06 em dezembro), tudo lido dos dois
+  gráficos da Proposta Comercial Piazza (páginas 8 e 9). O +294% é a conta de 78 mil para
+  307.566,90 e o -26,5% é janeiro contra dezembro das despesas. O briefing pede validação nos
+  balancetes antes de publicar: está nas pendências.
+- **Gráficos de barras em HTML**, no desenho de referência que o Felipe mandou (cartão de vidro
+  escuro, barras douradas, selo de crescimento, grade tracejada, dica com mês e valor exato ao
+  passar o mouse; no toque, `x-case.js` abre a dica da coluna). Barra, grade e dica são HTML
+  em %, o cartão é um container (`container-type`) e os rótulos de cada barra somem em
+  cartão estreito. Uma tabela escondida (dentro de um `div.sr-only`: tabela ignora
+  `width: 1px` e estourava a página no celular) leva os valores pro leitor de tela e pro Google.
+- **Tela larga e zoom-out:** o build troca todo px do CSS por rem (`remCss` em `build.mjs`) e,
+  acima de 1920 de largura, a raiz cresce com a tela (`.83333vw`: 16 px em 1920, 32 px em
+  3840). A página escala inteira, com o conteúdo sempre em 62,5% da largura. Até 1920 nada
+  muda (raiz de 16 px). Era o pedido do cliente: ao dar zoom a página ficava espremida no
+  meio. Não usar a propriedade `zoom` do CSS: ela multiplica vw e svh e quebra o hero.
+- **Hero:** o texto fica perto do cabeçalho (`grid-template-rows` com 0,3fr em cima e 1,7fr
+  embaixo) e o hexágono sobe junto (`translate: 0 -5svh`).
+- **Filosofia:** sempre "segurança, saúde e sossego", nessa ordem (pedido do Danilo).
+- **Sem "Falar com o Danilo":** o botão saiu das três páginas; o `x-cta` aceita o segundo
+  botão opcional (`<!-- @se-p botao2 -->`).
 - **Rodapé só com o símbolo:** o nome escrito ao lado saiu a pedido do Danilo (o símbolo já diz
   HS). No topo fica o símbolo e "SINDICATURA" digitado, porque o logo oficial escreve
   "SÍNDICATURA".
@@ -124,8 +142,7 @@ npm run serve        # http://localhost:3080 (ou dois cliques em ABRIR-SITE.bat)
   JSON-LD ficam no fim do `<body>`. O hexágono do hero só baixa depois do carregamento.
 - As seções abaixo do topo usam `content-visibility: auto`, com a altura reservada medida (sem
   o padding). O primeiro clique numa âncora desenha tudo e confere a posição no fim.
-- Animações só em `transform` e `opacity`; a curva do gráfico se revela por um retângulo de
-  recorte que cresce em `transform`.
+- Animações só em `transform` e `opacity`; as barras do gráfico crescem de baixo (`scaleY`).
 - Lighthouse local (2026-10-01, CPU normal): 100 em desempenho, acessibilidade, boas práticas e
   SEO nas cinco páginas, no celular e no computador.
 
